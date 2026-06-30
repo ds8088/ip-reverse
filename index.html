@@ -1,0 +1,433 @@
+<!doctype html>
+
+<html lang="en">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content"
+        />
+        <meta name="color-scheme" content="light dark" />
+
+        <title>IP CIDR reverser</title>
+
+        <style>
+            :root {
+                color-scheme: light dark;
+
+                --color-text: light-dark(#1b1d22, #e7e9ee);
+                --color-background: light-dark(#f4f5f7, #16181d);
+                --color-backdrop: light-dark(#ffffff, #20242c);
+                --color-border: light-dark(#d8dbe0, #353b45);
+                --color-muted: light-dark(#6a6f7a, #9aa1ac);
+                --color-accent: light-dark(#2563eb, #6ea8fe);
+                --color-negative: light-dark(#c0392b, #ff8a80);
+            }
+
+            *,
+            ::before,
+            ::after {
+                box-sizing: border-box;
+                margin: 0;
+            }
+
+            body {
+                display: grid;
+                place-items: start center;
+                align-content: start;
+                padding: 2rem;
+                gap: 2rem;
+                background: var(--color-background);
+                color: var(--color-text);
+                min-height: 100dvh;
+                font:
+                    16px/1.5 Verdana,
+                    system-ui,
+                    sans-serif;
+
+                @media (width < 700px) {
+                    padding-inline: 1rem;
+                }
+
+                @media (height < 700px) {
+                    padding-block: 1rem;
+
+                    @media (height < 500px) {
+                        gap: 1rem;
+                    }
+                }
+
+                > :is(header, main) {
+                    display: flex;
+                    flex-direction: column;
+                    width: min(640px, 100%);
+                    gap: 1rem;
+                }
+            }
+
+            header {
+                user-select: none;
+
+                h1 {
+                    font-size: 1.5rem;
+                }
+
+                p {
+                    color: var(--color-muted);
+                    font-size: 0.9rem;
+                }
+            }
+
+            main {
+                label {
+                    display: flex;
+                    flex-direction: column;
+                    gap: 0.5rem;
+
+                    span {
+                        font-weight: 600;
+                        font-size: 0.9rem;
+                        user-select: none;
+                    }
+
+                    &.option {
+                        flex-direction: row;
+                        align-items: center;
+                        gap: 0.5rem;
+                        cursor: pointer;
+
+                        input {
+                            accent-color: var(--color-accent);
+                            cursor: pointer;
+                        }
+
+                        span {
+                            font-weight: 400;
+                        }
+                    }
+
+                    textarea {
+                        width: 100%;
+                        min-height: 8rem;
+                        padding: 0.75rem;
+                        resize: vertical;
+                        border: 1px solid var(--color-border);
+                        border-radius: 0.5rem;
+                        background: var(--color-backdrop);
+                        color: var(--color-text);
+                        font:
+                            0.875rem/1.5 ui-monospace,
+                            monospace;
+                        word-break: break-all;
+                        outline: 0.125rem solid transparent;
+                        outline-offset: -0.0625rem;
+                        transition: 0.2s ease-out outline-color;
+
+                        &:focus-visible {
+                            outline-color: var(--color-accent);
+                        }
+
+                        &::placeholder {
+                            user-select: none;
+                        }
+                    }
+                }
+
+                output {
+                    display: block;
+                    border: 1px solid var(--color-border);
+                    border-radius: 0.5rem;
+                    background: var(--color-backdrop);
+                    padding: 1rem 1.125rem;
+
+                    dl {
+                        display: grid;
+                        grid-template-columns: max-content minmax(0, 1fr) max-content;
+                        align-items: center;
+                        gap: 0.5rem 1rem;
+                        margin-block-end: 1rem;
+                        font-size: 0.875rem;
+                    }
+
+                    dt {
+                        color: var(--color-muted);
+                    }
+
+                    dd {
+                        font-variant-numeric: tabular-nums;
+                        word-break: break-word;
+                    }
+
+                    button {
+                        grid-column: 3;
+                        grid-row: 1 / span 2;
+                        align-self: start;
+                        justify-self: end;
+                        padding: 0.4rem 0.75rem;
+                        border: 1px solid var(--color-border);
+                        border-radius: 0.5rem;
+                        background: var(--color-background);
+                        color: var(--color-text);
+                        font: inherit;
+                        font-size: 0.8rem;
+                        cursor: pointer;
+                        user-select: none;
+                        outline: 0.125rem solid transparent;
+                        outline-offset: -0.0625rem;
+                        transition:
+                            0.2s ease-out outline-color,
+                            0.2s ease-out opacity;
+
+                        &:focus-visible {
+                            outline-color: var(--color-accent);
+                        }
+
+                        &:disabled {
+                            opacity: 0.5;
+                            cursor: default;
+                        }
+                    }
+
+                    #result:not(:empty) {
+                        padding-block-start: 1rem;
+                        border-top: 1px solid var(--color-border);
+                        white-space: pre-wrap;
+                        word-break: break-word;
+                        font:
+                            0.875rem/1.6 ui-monospace,
+                            monospace;
+                        font-variant-numeric: tabular-nums;
+                    }
+
+                    #error {
+                        color: var(--color-negative);
+                        font-weight: 600;
+
+                        &::first-letter {
+                            text-transform: uppercase;
+                        }
+
+                        &::after {
+                            content: '.';
+                        }
+                    }
+
+                    &:has(#error:not([hidden])) :is(dl, #result) {
+                        display: none;
+                    }
+                }
+            }
+        </style>
+    </head>
+
+    <body>
+        <header>
+            <h1>IP CIDR Reverser</h1>
+            <p>This&nbsp;service inverts a&nbsp;list of&nbsp;IPv4 CIDRs.</p>
+            <p>
+                It&nbsp;outputs the&nbsp;smallest set of&nbsp;CIDRs that should cover all&nbsp;of IPv4 address space,
+                except the&nbsp;ranges that&nbsp;you've specified.
+            </p>
+            <p>One CIDR per&nbsp;line. Spaces, commas and&nbsp;blank lines are&nbsp;ignored.</p>
+        </header>
+
+        <main>
+            <label>
+                <span>CIDRs to&nbsp;carve&nbsp;out</span>
+                <textarea
+                    id="input"
+                    spellcheck="false"
+                    autocomplete="off"
+                    placeholder="20.0.0.0/8&#10;30.0.0.0/16"
+                ></textarea>
+            </label>
+
+            <label class="option">
+                <input id="pwsh" type="checkbox" />
+                <span>Use PowerShell array format</span>
+            </label>
+
+            <output>
+                <dl>
+                    <dt>Input</dt>
+                    <dd id="count-in">-</dd>
+                    <dt>Output</dt>
+                    <dd id="count-out">-</dd>
+                    <button id="copy" type="button" disabled>Copy</button>
+                </dl>
+
+                <p id="result"></p>
+                <p id="error" hidden></p>
+            </output>
+        </main>
+
+        <script>
+            'use strict';
+
+            // The address space is 2^32 addresses,
+            // and every value fits into Number.MAX_SAFE_INTEGER.
+            const SPACE = 2 ** 32;
+            const LAST = SPACE - 1;
+
+            // numToIp converts a 32-bit number to its IP 4-octet form.
+            const numToIp = (n) => [(n >>> 24) & 0xff, (n >>> 16) & 0xff, (n >>> 8) & 0xff, n & 0xff].join('.');
+
+            // ipToNum converts an IP address to a 32-bit number.
+            const ipToNum = (text) => {
+                const parts = text.split('.');
+                if (parts.length !== 4) {
+                    throw new Error(`invalid IPv4 address "${text}"`);
+                }
+
+                let n = 0;
+                for (const part of parts) {
+                    if (!/^\d{1,3}$/.test(part)) {
+                        throw new Error(`invalid IPv4 address "${text}"`);
+                    }
+
+                    const octet = +part;
+                    if (octet > 255) {
+                        throw new Error(`invalid IPv4 address "${text}"`);
+                    }
+
+                    n = n * 256 + octet;
+                }
+
+                return n;
+            };
+
+            // parseCidr parses a single CIDR into an inclusive [start, end] range.
+            const parseCidr = (text) => {
+                const [addr, prefixText, extra] = text.split('/');
+                if (extra !== undefined) {
+                    throw new Error(`invalid CIDR "${text}"`);
+                }
+
+                let prefix = 32;
+                if (prefixText !== undefined) {
+                    if (!/^\d{1,2}$/.test(prefixText) || +prefixText > 32) {
+                        throw new Error(`invalid prefix length in "${text}"`);
+                    }
+
+                    prefix = +prefixText;
+                }
+
+                const ip = ipToNum(addr);
+                const size = 2 ** (32 - prefix);
+                const start = Math.floor(ip / size) * size; // mask off host bits
+
+                return [start, start + size - 1];
+            };
+
+            // rangeToCidrs splits an IP range into the minimal list of aligned CIDR blocks
+            // that exactly cover it.
+            //
+            // The range is inclusive.
+            const rangeToCidrs = (start, end) => {
+                const out = [];
+
+                for (let cur = start; cur <= end; ) {
+                    // Calculate the largest block the alignment of cur allows.
+                    let size = cur === 0 ? SPACE : (cur & -cur) >>> 0;
+
+                    // Shrink until the block fits inside the remaining range.
+                    while (cur + size - 1 > end) {
+                        size /= 2;
+                    }
+
+                    out.push(`${numToIp(cur)}/${32 - Math.log2(size)}`);
+                    cur += size;
+                }
+
+                return out;
+            };
+
+            // reverse takes the raw textarea input and returns the
+            // reversed list of CIDRs as a string slice.
+            const reverse = (text) => {
+                const entries = text
+                    .split(/[\s,]+/)
+                    .map((s) => s.trim())
+                    .filter(Boolean);
+
+                const ranges = entries.map(parseCidr).sort((a, b) => a[0] - b[0]);
+
+                // Merge overlapping or adjacent ranges.
+                const merged = [];
+                for (const [start, end] of ranges) {
+                    const last = merged[merged.length - 1];
+                    if (last && start <= last[1] + 1) {
+                        last[1] = Math.max(last[1], end);
+                    } else {
+                        merged.push([start, end]);
+                    }
+                }
+
+                // Walk the gaps between the merged ranges (and also the edges of the IPv4 space),
+                // and emit CIDRs for each gap.
+                const cidrs = [];
+                let cursor = 0;
+                for (const [start, end] of merged) {
+                    if (start > cursor) {
+                        cidrs.push(...rangeToCidrs(cursor, start - 1));
+                    }
+
+                    cursor = end + 1;
+                }
+
+                if (cursor <= LAST) {
+                    cidrs.push(...rangeToCidrs(cursor, LAST));
+                }
+
+                return { count: entries.length, cidrs };
+            };
+
+            const input = document.getElementById('input');
+            const result = document.getElementById('result');
+            const errorElement = document.getElementById('error');
+            const countIn = document.getElementById('count-in');
+            const countOut = document.getElementById('count-out');
+            const copyButton = document.getElementById('copy');
+            const pwsh = document.getElementById('pwsh');
+
+            // format renders the CIDR list.
+            const format = (cidrs) => (pwsh.checked ? cidrs.map((c) => `"${c}"`).join(',\n') : cidrs.join('\n'));
+
+            const render = () => {
+                if (!input.value.trim()) {
+                    errorElement.hidden = true;
+                    result.textContent = '';
+                    countIn.textContent = '-';
+                    countOut.textContent = '-';
+                    copyButton.disabled = true;
+                    return;
+                }
+
+                try {
+                    const { count, cidrs } = reverse(input.value);
+                    errorElement.hidden = true;
+
+                    countIn.textContent = `${count} CIDR(s)`;
+                    countOut.textContent = `${cidrs.length} CIDR(s)`;
+                    result.textContent = format(cidrs);
+                    copyButton.disabled = cidrs.length === 0;
+                } catch (e) {
+                    errorElement.hidden = false;
+                    errorElement.textContent = e.message;
+                    copyButton.disabled = true;
+                }
+            };
+
+            input.addEventListener('input', render);
+            pwsh.addEventListener('change', render);
+
+            copyButton.addEventListener('click', async () => {
+                await navigator.clipboard.writeText(result.textContent);
+
+                copyButton.textContent = 'Copied';
+                await new Promise((resolve) => setTimeout(resolve, 1000));
+                copyButton.textContent = 'Copy';
+            });
+        </script>
+    </body>
+</html>
